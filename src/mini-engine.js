@@ -1,11 +1,11 @@
 const money = n => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(n||0);
 
 const aliases = [
-  [/\b(spend|spent|expense|expenses|kharcha|expenditure)\b/i,"spending"],
+  [/\b(spending|spend|spent|expense|expenses|kharcha|expenditure)\b/i,"spending"],
   [/\b(save|saving|savings|bachat)\b/i,"savings"],
   [/\b(budget|monthly plan|allocate)\b/i,"budget"],
   [/\b(income|salary|earning|earnings)\b/i,"income"],
-  [/\b(invest|investment|sip|mutual fund|stocks?)\b/i,"investment"],
+  [/\b(invest|investment|investments|sip|mutual fund|stocks?)\b/i,"investment"],
   [/\b(summary|overview|report|monthly summary)\b/i,"summary"],
   [/\b(transaction|payment|paid|debit|credit)\b/i,"transaction"],
   [/\b(hello|hi|hey|namaste)\b/i,"greeting"]
