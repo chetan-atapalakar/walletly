@@ -29,12 +29,12 @@ function parseAmount(value, unit=""){
   return n*multiplier;
 }
 function extract(text){
-  const currency=text.match(/(?:₹|rs\.?\s*|inr\s*)([\d,]+(?:\.\d{1,2})?)(\s*(?:k|thousand|lakh|lac|cr|crore)?)/i);
-  const shorthand=text.match(/\b([\d,]+(?:\.\d{1,2})?)\s*(k|thousand|lakh|lac|cr|crore)\b/i);
-  const contextual=text.match(/\b(?:budget|income|salary|save|saving|invest|sip|amount|earn|spend|expense)\D{0,18}([\d,]+(?:\.\d{1,2})?)\b/i);
+  const currency=text.match(/(?:₹|rs\\.?\\s*|inr\\s*)([\\d,]+(?:\\.\\d{1,2})?)(\\s*(?:k|thousand|lakh|lac|cr|crore)?)/i);
+  const shorthand=text.match(/\\b([\\d,]+(?:\\.\\d{1,2})?)\\s*(k|thousand|lakh|lac|cr|crore)\\b/i);
+  const contextual=text.match(/\\b(?:budget|income|salary|save|saving|invest|sip|amount|earn|spend|expense)\\D{0,18}([\\d,]+(?:\\.\\d{1,2})?)\\b/i);
   const amount=currency?parseAmount(currency[1],currency[2]):shorthand?parseAmount(shorthand[1],shorthand[2]):contextual?parseAmount(contextual[1]):null;
-  const period=(text.match(/\b(this month|next month|monthly|weekly|this week|today|tomorrow|January|February|March|April|May|June|July|August|September|October|November|December)\b/i)||[])[0]||null;
-  const years=(text.match(/\b(\d{1,2})\s*(?:years?|yrs?)\b/i)||[])[1];
+  const period=(text.match(/\\b(this month|next month|per month|a month|monthly|weekly|this week|today|tomorrow|January|February|March|April|May|June|July|August|September|October|November|December)\\b/i)||[])[0]||null;
+  const years=(text.match(/\\b(\\d{1,2})\\s*(?:years?|yrs?)\\b/i)||[])[1];
   return {amount,period,years:years?Number(years):null};
 }
 function aggregate(transactions){
@@ -80,13 +80,19 @@ export function processWalletlyPrompt(input, transactions=[], mode="Syntax (Adva
   const entities=extract(normalized);
   const facts=aggregate(transactions);
   const answer=answerFor(classification.intent,facts,entities,normalized);
+  const modeRules={
+    "Syntax (Advanced)":"Use a structured answer with clear reasoning, assumptions, calculations and practical next steps.",
+    "Clarix (Fast)":"Prefer a short, direct answer. Lead with the result and ask only for essential missing information.",
+    "Velocx (Balanced)":"Balance clarity and detail. Use a brief explanation followed by realistic next steps."
+  };
   const systemRules=[
-    "You are W, Walletly's personal finance assistant.",
+    "You are W, Walletly personal finance assistant.",
     "Use Indian rupees and plain, clear English.",
     "Only use user-entered transaction records supplied in context; never claim bank access.",
     "Never invent financial figures, guaranteed returns, or claim a transaction is verified.",
     "Ask one focused question when essential information is missing.",
-    "Explain assumptions and distinguish calculations from suggestions."
+    "Explain assumptions and distinguish calculations from suggestions.",
+    "Profile: "+(modeRules[mode]||modeRules["Velocx (Balanced)"])
   ];
   const context={recordedIncome:facts.income,recordedExpenses:facts.expenses,netCashFlow:facts.net,savingsRate:Number(facts.rate.toFixed(2)),expenseCategories:facts.byCategory};
   const promptPackage={
