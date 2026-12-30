@@ -15,3 +15,8 @@
 .prompt-debug{margin-top:12px;border:1px solid #8dbfe055;border-radius:10px;background:#ffffff70;padding:9px 11px;color:#42617c}
 .prompt-debug summary{cursor:pointer;font-size:10px;font-weight:700;letter-spacing:.2px}
 .prompt-debug pre{max-height:240px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:10px/1.55 ui-monospace,SFMono-Regular,monospace;color:#29455f;margin:10px 0 2px}
+
+.chat-message p{white-space:pre-wrap;overflow-wrap:anywhere}
+.home-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:15px}
+.home-actions .blue-action{min-width:180px}
+@media(max-width:760px){.home-actions{display:grid;grid-template-columns:1fr}.home-actions .blue-action{width:100%}}
