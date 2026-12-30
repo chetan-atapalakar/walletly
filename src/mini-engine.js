@@ -56,6 +56,7 @@ function answerFor(intent, facts, entities, raw){
     return `Here’s your recorded spending snapshot:\n\n• Total expenses: ${money(expenses)}\n• Recorded income: ${money(income)}\n• Net cash flow: ${money(net)}\n${top.length?"\nLargest expense categories:\n"+top.map(([k,v],i)=>`${i+1}. ${k}: ${money(v)}`).join("\n"):""}\n\nThese are only the transactions entered in Walletly, not a live bank statement. A useful next step is to review the largest category and separate essential from discretionary spending.`;
   }
   if(intent==="savings"){
+    if(!income&&!expenses&&entities.amount)return "I captured a savings target of "+money(entities.amount)+" "+(entities.period||"")+". Is that a monthly amount or your total target? Tell me the time horizon and I can divide it into a practical plan."; 
     if(!income&&!expenses)return "I need recorded income and expense entries to calculate your savings. Add your transactions and I’ll work from those numbers.";
     return `Based on your recorded entries:\n\n• Income: ${money(income)}\n• Expenses: ${money(expenses)}\n• Remaining cash flow: ${money(net)}\n• Savings rate: ${rate.toFixed(1)}%\n\n${net>0?"You have a positive recorded surplus. Protect it first with an emergency buffer before increasing investment commitments.":net<0?"Your recorded expenses exceed income. Prioritise essential costs and reduce flexible spending before setting a savings target.":"Your recorded income and expenses currently balance out."}`;
   }
