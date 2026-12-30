@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  ArrowUp, BarChart3, Bell, CalendarDays, Check, ChevronDown, ChevronRight,
+  ArrowUp, BarChart3, Bell, CalendarDays, ChevronDown, ChevronRight,
   Coins, Database, Download, House, Layers, Menu, MessageSquare,
   MoreHorizontal, Paperclip, Plus, Search, Settings2, ShieldCheck,
   Sparkles, TrendingUp, User, X
@@ -444,12 +444,6 @@ export default function App() {
               </form>
               <div className="composer-note"><ShieldCheck size={13} />No AI provider is connected. Messages are saved locally on this device.</div>
             </div>
-            <nav className="bottom-nav">
-              <button className={section === "AI" ? "active" : ""} onClick={() => navigate("AI")}><span className="nav-coin">W</span><b>AI</b></button>
-              <button className={section === "Home" ? "active" : ""} onClick={() => navigate("Home")}><House size={23} /><span>Home</span></button>
-              <button className={section === "Workspace" ? "active" : ""} onClick={() => navigate("Workspace")}><Layers size={24} /><span>Workspace</span></button>
-              <button className={section === "Account" ? "active" : ""} onClick={() => navigate("Account")}><User size={23} /><span>Account</span></button>
-            </nav>
           </div>
         ) : section === "Workspace" ? (
           <div className="workspace-screen">
@@ -505,6 +499,12 @@ export default function App() {
             </div>
           </div>
         )}
+        <nav className="bottom-nav">
+          <button className={section === "AI" ? "active" : ""} onClick={() => navigate("AI")}><span className="nav-coin">W</span><b>AI</b></button>
+          <button className={section === "Home" ? "active" : ""} onClick={() => navigate("Home")}><House size={23} /><span>Home</span></button>
+          <button className={section === "Workspace" ? "active" : ""} onClick={() => navigate("Workspace")}><Layers size={24} /><span>Workspace</span></button>
+          <button className={section === "Account" ? "active" : ""} onClick={() => navigate("Account")}><User size={23} /><span>Account</span></button>
+        </nav>
       </main>
 
       <AnimatePresence>
