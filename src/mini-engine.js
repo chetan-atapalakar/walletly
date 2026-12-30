@@ -29,12 +29,12 @@ function parseAmount(value, unit=""){
   return n*multiplier;
 }
 function extract(text){
-  const currency=text.match(/(?:₹|rs\\.?\\s*|inr\\s*)([\\d,]+(?:\\.\\d{1,2})?)(\\s*(?:k|thousand|lakh|lac|cr|crore)?)/i);
-  const shorthand=text.match(/\\b([\\d,]+(?:\\.\\d{1,2})?)\\s*(k|thousand|lakh|lac|cr|crore)\\b/i);
-  const contextual=text.match(/\\b(?:budget|income|salary|save|saving|invest|sip|amount|earn|spend|expense)\\D{0,18}([\\d,]+(?:\\.\\d{1,2})?)\\b/i);
+  const currency=text.match(/(?:₹|rs\.?\s*|inr\s*)([\d,]+(?:\.\d{1,2})?)(\s*(?:k|thousand|lakh|lac|cr|crore)?)/i);
+  const shorthand=text.match(/\b([\d,]+(?:\.\d{1,2})?)\s*(k|thousand|lakh|lac|cr|crore)\b/i);
+  const contextual=text.match(/\b(?:budget|income|salary|save|saving|invest|sip|amount|earn|spend|expense)\D{0,18}([\d,]+(?:\.\d{1,2})?)\b/i);
   const amount=currency?parseAmount(currency[1],currency[2]):shorthand?parseAmount(shorthand[1],shorthand[2]):contextual?parseAmount(contextual[1]):null;
-  const period=(text.match(/\\b(this month|next month|per month|a month|monthly|weekly|this week|today|tomorrow|January|February|March|April|May|June|July|August|September|October|November|December)\\b/i)||[])[0]||null;
-  const years=(text.match(/\\b(\\d{1,2})\\s*(?:years?|yrs?)\\b/i)||[])[1];
+  const period=(text.match(/\b(this month|next month|per month|a month|monthly|weekly|this week|today|tomorrow|January|February|March|April|May|June|July|August|September|October|November|December)\b/i)||[])[0]||null;
+  const years=(text.match(/\b(\d{1,2})\s*(?:years?|yrs?)\b/i)||[])[1];
   return {amount,period,years:years?Number(years):null};
 }
 function aggregate(transactions){
