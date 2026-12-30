@@ -1,221 +1,38 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { AreaChart, Area, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
-import { CreateMLCEngine, prebuiltAppConfig } from "@mlc-ai/web-llm";
-import {
-  Activity, ArrowDownLeft, ArrowUpRight, ArrowUpRightFromSquare, Bell, Bot, BrainCircuit,
-  BriefcaseBusiness, CalendarDays, Check, ChevronDown, CircleHelp, Command, CreditCard,
-  Download, FileText, Home, LayoutDashboard, LoaderCircle, Menu, MessageCircle, MoreHorizontal,
-  Plus, Send, Settings2, ShieldCheck, Sparkles, Target, TrendingUp, Wallet, X, Zap
-} from "lucide-react";
+import React,{useEffect,useMemo,useRef,useState} from "react";
+import {AnimatePresence,motion} from "framer-motion";
+import {CreateMLCEngine,prebuiltAppConfig} from "@mlc-ai/web-llm";
+import {Activity,ArrowUp,BarChart3,CalendarDays,ChevronDown,ChevronRight,Database,FileText,House,Layers,Menu,MessageSquare,MoreHorizontal,Paperclip,Plus,Search,Settings2,ShieldCheck,SlidersHorizontal,Sparkles,User,Bell,Wallet,X,Command,BrainCircuit,Download,Check,TrendingUp,Coins} from "lucide-react";
+import "./style.css";
 
-const starterTransactions = [
-  { id: 1, title: "Monthly salary", category: "Income", date: "2026-12-28", amount: 25000, type: "income" },
-  { id: 2, title: "House rent", category: "Housing", date: "2026-12-26", amount: 4500, type: "expense" },
-  { id: 3, title: "Grocery store", category: "Food", date: "2026-12-25", amount: 1250, type: "expense" },
-  { id: 4, title: "Fuel", category: "Transport", date: "2026-12-23", amount: 700, type: "expense" },
-  { id: 5, title: "Freelance project", category: "Income", date: "2026-12-21", amount: 3500, type: "income" },
-  { id: 6, title: "Electricity bill", category: "Bills", date: "2026-12-18", amount: 850, type: "expense" },
-  { id: 7, title: "Eating out", category: "Food", date: "2026-12-16", amount: 560, type: "expense" }
-];
-const money = n => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n || 0);
-const shortDate = d => new Date(d + "T00:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short" });
-const palette = ["#d5f36a", "#8d9cff", "#f6b86b", "#d69cff", "#73d7c0", "#e88d9b"];
-
-const navItems = [
-  { id: "overview", label: "Overview", icon: LayoutDashboard },
-  { id: "transactions", label: "Transactions", icon: ArrowUpDownIcon },
-  { id: "assistant", label: "W Assistant", icon: MessageCircle },
-  { id: "insights", label: "Insights", icon: Activity }
-];
-function ArrowUpDownIcon(props) { return <ArrowUpRight {...props} />; }
-
-function App() {
-  const [page, setPage] = useState("overview");
-  const [transactions, setTransactions] = useState(() => {
-    try { return JSON.parse(localStorage.getItem("walletly_transactions")) || starterTransactions; } catch { return starterTransactions; }
-  });
-  const [showAdd, setShowAdd] = useState(false);
-  const [draft, setDraft] = useState({ title: "", amount: "", category: "Food", date: new Date().toISOString().slice(0, 10), type: "expense" });
-  const [filter, setFilter] = useState("all");
-  const [messages, setMessages] = useState([{ role: "assistant", content: "Hey. I’m W, your money companion. Ask me about your spending, cash flow, savings goals or a transaction. Your financial data stays in this browser." }]);
-  const [input, setInput] = useState("");
-  const [engine, setEngine] = useState(null);
-  const [aiState, setAiState] = useState("idle");
-  const [progress, setProgress] = useState(0);
-  const [progressText, setProgressText] = useState("Local model not loaded");
-  const [modelId, setModelId] = useState("");
-  const [modelMenu, setModelMenu] = useState(false);
-  const [mobileNav, setMobileNav] = useState(false);
-  const [notice, setNotice] = useState("");
-  const bottomRef = useRef(null);
-
-  useEffect(() => { localStorage.setItem("walletly_transactions", JSON.stringify(transactions)); }, [transactions]);
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages]);
-
-  const modelOptions = useMemo(() => {
-    const list = prebuiltAppConfig.model_list || [];
-    const small = list.filter(m => /0\.5b|0\.6b|1b|1\.1b|1\.5b|2b/i.test(m.model_id));
-    return (small.length ? small : list).slice(0, 18);
-  }, []);
-  useEffect(() => {
-    if (!modelId && modelOptions.length) {
-      const preferred = modelOptions.find(m => /1b/i.test(m.model_id)) || modelOptions[0];
-      setModelId(preferred.model_id);
-    }
-  }, [modelOptions, modelId]);
-
-  const totals = useMemo(() => {
-    const income = transactions.filter(t => t.type === "income").reduce((a, t) => a + Number(t.amount), 0);
-    const expenses = transactions.filter(t => t.type === "expense").reduce((a, t) => a + Number(t.amount), 0);
-    return { income, expenses, balance: income - expenses, savings: income ? Math.max(0, (income - expenses) / income * 100) : 0 };
-  }, [transactions]);
-
-  const categoryData = useMemo(() => {
-    const grouped = {};
-    transactions.filter(t => t.type === "expense").forEach(t => grouped[t.category] = (grouped[t.category] || 0) + Number(t.amount));
-    return Object.entries(grouped).map(([name, value]) => ({ name, value })).sort((a,b) => b.value-a.value);
-  }, [transactions]);
-
-  const monthlyData = useMemo(() => {
-    const months = [];
-    for (let i = 5; i >= 0; i--) {
-      const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i);
-      const key = d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0");
-      const row = { month: d.toLocaleDateString("en-IN", { month: "short" }), income: 0, expenses: 0 };
-      transactions.filter(t => t.date.startsWith(key)).forEach(t => row[t.type === "income" ? "income" : "expenses"] += Number(t.amount));
-      months.push(row);
-    }
-    return months;
-  }, [transactions]);
-
-  const recent = [...transactions].sort((a,b) => b.date.localeCompare(a.date)).slice(0, 6);
-  const visibleTransactions = [...transactions].filter(t => filter === "all" || t.type === filter).sort((a,b) => b.date.localeCompare(a.date));
-
-  function addTransaction(e) {
-    e.preventDefault();
-    if (!draft.title.trim() || !Number(draft.amount) || Number(draft.amount) <= 0) return;
-    setTransactions(prev => [{ ...draft, id: Date.now(), amount: Number(draft.amount) }, ...prev]);
-    setDraft({ title: "", amount: "", category: "Food", date: new Date().toISOString().slice(0, 10), type: "expense" });
-    setShowAdd(false);
-    setNotice("Transaction added");
-    setTimeout(() => setNotice(""), 2400);
-  }
-
-  async function loadModel() {
-    if (!modelId || aiState === "loading") return;
-    if (!navigator.gpu) { setAiState("unsupported"); setProgressText("WebGPU is not available in this browser"); return; }
-    setAiState("loading"); setProgress(0); setProgressText("Preparing local model…");
-    try {
-      const loaded = await CreateMLCEngine(modelId, {
-        initProgressCallback: report => {
-          setProgress(Math.round((report.progress || 0) * 100));
-          setProgressText(report.text || "Downloading model weights…");
-        }
-      });
-      setEngine(loaded); setAiState("ready"); setProgress(100); setProgressText("Ready on this device");
-    } catch (err) {
-      console.error(err); setAiState("error"); setProgressText(err?.message || "Could not load this model. Try a smaller model or supported browser.");
-    }
-  }
-
-  function financeContext() {
-    const rows = transactions.map(t => `${t.date}: ${t.title} — ${t.type} ₹${t.amount} (${t.category})`).join("\n");
-    return `Walletly financial snapshot (user-entered local data): total recorded income ₹${totals.income}; total recorded expenses ₹${totals.expenses}; net recorded cash flow ₹${totals.balance}; savings rate ${totals.savings.toFixed(1)}%. Transactions:\n${rows || "No transactions yet."}\nBe careful: this is only the data entered in this app, not a bank feed. Do not claim to know account balances beyond these records. Give practical, clear explanations and label estimates.`;
-  }
-
-  async function sendMessage(e) {
-    e?.preventDefault();
-    const prompt = input.trim();
-    if (!prompt) return;
-    const next = [...messages, { role: "user", content: prompt }];
-    setMessages(next); setInput("");
-    if (!engine) {
-      setMessages([...next, { role: "assistant", content: aiState === "unsupported" ? "This browser does not expose WebGPU, so local AI cannot run here. Your dashboard and transaction tools still work. Try a current desktop Chrome/Edge browser or another WebGPU-capable device." : "Load a local model first using the model control above. Walletly does not send your financial records to a paid AI API." }]);
-      return;
-    }
-    setMessages([...next, { role: "assistant", content: "", pending: true }]);
-    try {
-      const history = next.slice(-12).map(m => ({ role: m.role, content: m.content }));
-      const stream = await engine.chat.completions.create({
-        messages: [{ role: "system", content: "You are W, a thoughtful personal finance assistant inside Walletly. Be concise, clear, non-judgmental and financially responsible. Use Indian rupees. Never claim transactions are bank-verified. Do not give guaranteed investment returns or personalized buy/sell instructions. Use this current user-entered financial context:\n" + financeContext() }, ...history],
-        temperature: 0.65, stream: true
-      });
-      let answer = "";
-      for await (const chunk of stream) {
-        answer += chunk.choices?.[0]?.delta?.content || "";
-        setMessages(prev => {
-          const copy = [...prev]; copy[copy.length - 1] = { role: "assistant", content: answer, pending: true }; return copy;
-        });
-      }
-      setMessages(prev => { const copy = [...prev]; copy[copy.length - 1] = { role: "assistant", content: answer || "I couldn't generate a response. Try again." }; return copy; });
-    } catch (err) {
-      setMessages(prev => { const copy = [...prev]; copy[copy.length - 1] = { role: "assistant", content: "The local model ran into an issue: " + (err?.message || "unknown error") + ". Try reloading the model." }; return copy; });
-    }
-  }
-
-  function exportCSV() {
-    const csv = ["Date,Title,Category,Type,Amount", ...transactions.map(t => [t.date, '"' + t.title.replaceAll('"','""') + '"', t.category, t.type, t.amount].join(","))].join("\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    const a = document.createElement("a"); a.href = url; a.download = "walletly-transactions.csv"; a.click(); URL.revokeObjectURL(url);
-  }
-
-  const PageIcon = navItems.find(n => n.id === page)?.icon || Home;
-
-  return <div className="app-shell">
-    <aside className={`sidebar ${mobileNav ? "sidebar-open" : ""}`}>
-      <div className="brand"><div className="brand-mark">W</div><span>Walletly</span><span className="brand-beta">BETA</span></div>
-      <div className="workspace-label">WORKSPACE</div>
-      <nav>{navItems.map(item => <button key={item.id} className={`nav-link ${page === item.id ? "active" : ""}`} onClick={() => { setPage(item.id); setMobileNav(false); }}><item.icon size={18}/><span>{item.label}</span>{item.id === "assistant" && <span className="nav-live"/>}</button>)}</nav>
-      <div className="sidebar-spacer"/>
-      <div className="privacy-card"><div className="privacy-icon"><ShieldCheck size={17}/></div><div><strong>Your data stays yours</strong><p>Stored locally on this device.</p></div></div>
-      <button className="nav-link settings-link" onClick={() => setNotice("Settings are coming soon")}><Settings2 size={18}/>Settings</button>
-      <div className="profile"><div className="avatar">C</div><div className="profile-copy"><strong>My Wallet</strong><span>Personal workspace</span></div><MoreHorizontal size={18}/></div>
-    </aside>
-    {mobileNav && <div className="mobile-scrim" onClick={() => setMobileNav(false)}/>}
-    <main className="main-area">
-      <header className="topbar">
-        <div className="topbar-left"><button className="icon-button mobile-menu" onClick={() => setMobileNav(true)}><Menu size={20}/></button><div className="breadcrumb">Workspace <span>/</span> <b>{navItems.find(n => n.id === page)?.label || "Overview"}</b></div></div>
-        <div className="topbar-actions"><div className="local-pill"><span className={aiState === "ready" ? "dot green" : "dot"}/>{aiState === "ready" ? "Local AI ready" : "Private workspace"}</div><button className="icon-button" onClick={() => setNotice("You're all caught up")}><Bell size={18}/></button><div className="top-avatar">C</div></div>
-      </header>
-
-      {page === "overview" && <div className="page-content">
-        <div className="welcome-row"><div><div className="eyebrow"><span className="eyebrow-line"/> YOUR FINANCIAL SPACE</div><h1>Money, in <span>perspective.</span></h1><p className="page-subtitle">A clearer view of where you stand, and where you’re going.</p></div><button className="primary-button" onClick={() => setShowAdd(true)}><Plus size={17}/> Add transaction</button></div>
-        <section className="stats-grid">
-          <StatCard label="Net cash flow" value={money(totals.balance)} icon={Wallet} tone="lime" note="Income minus expenses"/>
-          <StatCard label="Total income" value={money(totals.income)} icon={ArrowDownLeft} tone="blue" note="Recorded inflows"/>
-          <StatCard label="Total expenses" value={money(totals.expenses)} icon={ArrowUpRight} tone="orange" note="Recorded outflows"/>
-          <StatCard label="Savings rate" value={totals.savings.toFixed(1) + "%"} icon={Target} tone="purple" note="Of recorded income"/>
-        </section>
-        <section className="chart-grid">
-          <div className="panel cashflow-panel"><div className="panel-heading"><div><span className="panel-kicker">YOUR MONEY MOVEMENT</span><h2>Cash flow</h2></div><span className="period-tag">Last 6 months <ChevronDown size={13}/></span></div><div className="chart-legend"><span><i className="legend-dot lime-dot"/>Income</span><span><i className="legend-dot blue-dot"/>Expenses</span></div><div className="cash-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={monthlyData} barGap={8}><XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill:"#777e88", fontSize:12 }}/><YAxis hide/><Tooltip contentStyle={{ background:"#171b21", border:"1px solid #2a3039", borderRadius:12, color:"#fff" }} formatter={v => money(v)}/><Bar dataKey="income" fill="#d5f36a" radius={[5,5,0,0]} maxBarSize={19}/><Bar dataKey="expenses" fill="#8d9cff" radius={[5,5,0,0]} maxBarSize={19}/></BarChart></ResponsiveContainer></div></div>
-          <div className="panel category-panel"><div className="panel-heading"><div><span className="panel-kicker">SPENDING BREAKDOWN</span><h2>Where it goes</h2></div><button className="more-button" onClick={() => setPage("insights")}><ArrowUpRightFromSquare size={16}/></button></div><div className="donut-wrap">{categoryData.length ? <><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={categoryData} dataKey="value" nameKey="name" innerRadius={63} outerRadius={88} paddingAngle={4} stroke="none">{categoryData.map((d,i)=><Cell key={d.name} fill={palette[i % palette.length]}/>)}</Pie><Tooltip formatter={v => money(v)} contentStyle={{ background:"#171b21", border:"1px solid #2a3039", borderRadius:12 }}/></PieChart></ResponsiveContainer><div className="donut-center"><strong>{money(totals.expenses)}</strong><span>spent</span></div></> : <div className="empty-donut">Add expenses<br/>to see your breakdown</div>}</div><div className="category-legend">{categoryData.slice(0,4).map((d,i)=><div key={d.name}><span><i style={{background:palette[i % palette.length]}}/>{d.name}</span><b>{money(d.value)}</b></div>)}</div></div>
-        </section>
-        <section className="bottom-grid"><div className="panel transactions-panel"><div className="panel-heading"><div><span className="panel-kicker">THE LATEST</span><h2>Recent activity</h2></div><button className="text-button" onClick={() => setPage("transactions")}>View all <ArrowUpRight size={15}/></button></div><TransactionList items={recent}/></div><div className="assistant-promo"><div className="promo-orb"><Sparkles size={22}/></div><span className="panel-kicker">MEET YOUR MONEY COMPANION</span><h2>A little more clarity.<br/><em>A lot more control.</em></h2><p>Ask W to make sense of your spending, find patterns and plan your next move.</p><button className="promo-button" onClick={() => setPage("assistant")}>Talk to W <ArrowUpRight size={16}/></button><div className="promo-decoration">W</div></div></section>
-        <footer className="footnote"><ShieldCheck size={14}/> Your transactions are saved in this browser. Walletly is not connected to your bank.</footer>
-      </div>}
-
-      {page === "transactions" && <div className="page-content"><div className="welcome-row"><div><div className="eyebrow"><span className="eyebrow-line"/> YOUR LEDGER</div><h1>Every rupee,<br/><span>accounted for.</span></h1><p className="page-subtitle">A simple record of money moving in and out.</p></div><div className="button-row"><button className="secondary-button" onClick={exportCSV}><Download size={16}/> Export CSV</button><button className="primary-button" onClick={() => setShowAdd(true)}><Plus size={17}/> Add transaction</button></div></div><div className="panel ledger-panel"><div className="ledger-toolbar"><div className="filter-tabs">{["all","income","expense"].map(f=><button key={f} className={filter===f?"selected":""} onClick={()=>setFilter(f)}>{f==="all"?"All activity":f==="income"?"Income":"Expenses"}</button>)}</div><span className="muted-small">{visibleTransactions.length} records</span></div><TransactionList items={visibleTransactions} removable onRemove={id=>setTransactions(prev=>prev.filter(t=>t.id!==id))}/>{!visibleTransactions.length && <div className="empty-state">No transactions in this view yet.</div>}</div></div>}
-
-      {page === "insights" && <div className="page-content"><div className="welcome-row"><div><div className="eyebrow"><span className="eyebrow-line"/> YOUR PATTERNS</div><h1>See the story<br/><span>behind the numbers.</span></h1><p className="page-subtitle">Your spending, grouped into something useful.</p></div></div><div className="insight-grid"><div className="panel insight-chart"><div className="panel-heading"><div><span className="panel-kicker">MONTHLY OVERVIEW</span><h2>Income vs expenses</h2></div></div><div className="large-chart"><ResponsiveContainer width="100%" height="100%"><AreaChart data={monthlyData}><defs><linearGradient id="incomeFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#d5f36a" stopOpacity={.22}/><stop offset="100%" stopColor="#d5f36a" stopOpacity={0}/></linearGradient></defs><XAxis dataKey="month" axisLine={false} tickLine={false} tick={{fill:"#777e88",fontSize:12}}/><YAxis hide/><Tooltip contentStyle={{background:"#171b21",border:"1px solid #2a3039",borderRadius:12}} formatter={v=>money(v)}/><Area type="monotone" dataKey="income" stroke="#d5f36a" fill="url(#incomeFill)" strokeWidth={2}/><Area type="monotone" dataKey="expenses" stroke="#8d9cff" fill="transparent" strokeWidth={2}/></AreaChart></ResponsiveContainer></div></div><div className="panel insight-categories"><div className="panel-heading"><div><span className="panel-kicker">BY CATEGORY</span><h2>Expense mix</h2></div></div><div className="insight-category-list">{categoryData.map((d,i)=><div className="insight-category" key={d.name}><div><i style={{background:palette[i%palette.length]}}/><span>{d.name}</span><b>{money(d.value)}</b></div><div className="progress-track"><i style={{width:(totals.expenses?d.value/totals.expenses*100:0)+"%",background:palette[i%palette.length]}}/></div></div>)}</div>{!categoryData.length&&<p className="empty-state">Your expense insights will appear here.</p>}</div></div></div>}
-
-      {page === "assistant" && <div className="assistant-page"><div className="assistant-heading"><div className="eyebrow"><span className="eyebrow-line"/> WALLETLY INTELLIGENCE</div><h1>Think clearly.<br/><span>Spend intentionally.</span></h1><p className="page-subtitle">A private AI companion for your financial life.</p></div><div className="chat-shell"><div className="chat-top"><div className="chat-identity"><div className="w-avatar">W</div><div><strong>W Assistant</strong><span><i className={aiState==="ready"?"dot green":"dot"}/>{aiState==="ready"?"Running on your device":"Local model · no API"}</span></div></div><div className="model-control"><button onClick={()=>setModelMenu(!modelMenu)}><BrainCircuit size={15}/><span>{modelId ? modelId.replace("-MLC","") : "Choose model"}</span><ChevronDown size={14}/></button>{modelMenu&&<div className="model-dropdown">{modelOptions.map(m=><button key={m.model_id} onClick={()=>{setModelId(m.model_id);setModelMenu(false);if(engine){setEngine(null);setAiState("idle");}}}>{m.model_id}<span>{m.vram_required_MB ? Math.round(m.vram_required_MB/1024)+" GB" : "Local"}</span></button>)}</div>}</div></div>
-        {aiState!=="ready" && <div className="model-setup"><div className="setup-copy"><div className="setup-icon"><Download size={17}/></div><div><strong>{aiState==="loading"?"Preparing your local AI":aiState==="unsupported"?"WebGPU not available":aiState==="error"?"Model couldn't load":"Bring W onto this device"}</strong><p>{aiState==="loading"?progressText:aiState==="unsupported"?"This browser or device does not support WebGPU inference.":aiState==="error"?progressText:"Download an open model once. After it is cached, W can respond locally without a paid API."}</p></div></div>{aiState==="loading"?<div className="load-progress"><div><i style={{width:progress+"%"}}/></div><span>{progress}%</span></div>:<button className="load-model-button" onClick={loadModel} disabled={!modelId}><Zap size={15}/> Load local model</button>}</div>}
-        <div className="chat-messages">{messages.map((m,i)=><div className={`message-row ${m.role}`} key={i}><div className={m.role==="assistant"?"message-avatar":"message-user-avatar"}>{m.role==="assistant"?"W":"C"}</div><div className="message-body"><span className="message-name">{m.role==="assistant"?"W Assistant":"You"}</span><div className="message-content">{m.content}{m.pending&&<span className="typing-cursor"/>}</div></div></div>)}<div ref={bottomRef}/></div>
-        <div className="suggestions"><button onClick={()=>setInput("Where is most of my money going?")}>Where is my money going?</button><button onClick={()=>setInput("How much did I save from my recorded income?")}>What did I save?</button><button onClick={()=>setInput("Help me make a realistic monthly budget.")}>Build a monthly budget</button></div>
-        <form className="chat-composer" onSubmit={sendMessage}><textarea value={input} onChange={e=>setInput(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendMessage();}}} placeholder="Ask W anything about your money…" rows={1}/><button type="submit" disabled={!input.trim()}><Send size={17}/></button></form><div className="chat-disclaimer"><ShieldCheck size={13}/> Your transaction data is included locally in the prompt. AI answers can be imperfect.</div>
-      </div></div>}
-    </main>
-    <AnimatePresence>{showAdd&&<motion.div className="modal-backdrop" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={()=>setShowAdd(false)}><motion.form className="add-modal" initial={{y:20,opacity:0}} animate={{y:0,opacity:1}} exit={{y:20,opacity:0}} onSubmit={addTransaction} onClick={e=>e.stopPropagation()}><div className="modal-heading"><div><span className="panel-kicker">NEW RECORD</span><h2>Add transaction</h2></div><button type="button" className="icon-button" onClick={()=>setShowAdd(false)}><X size={18}/></button></div><div className="type-switch"><button type="button" className={draft.type==="expense"?"active expense-active":""} onClick={()=>setDraft({...draft,type:"expense"})}><ArrowUpRight size={16}/> Expense</button><button type="button" className={draft.type==="income"?"active income-active":""} onClick={()=>setDraft({...draft,type:"income"})}><ArrowDownLeft size={16}/> Income</button></div><label className="field-label">Description<input required autoFocus placeholder="e.g. Groceries" value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})}/></label><label className="field-label">Amount (₹)<input required type="number" min="1" placeholder="0" value={draft.amount} onChange={e=>setDraft({...draft,amount:e.target.value})}/></label><div className="form-two"><label className="field-label">Category<select value={draft.category} onChange={e=>setDraft({...draft,category:e.target.value})}>{["Food","Housing","Transport","Bills","Shopping","Health","Education","Entertainment","Income","Other"].map(c=><option key={c}>{c}</option>)}</select></label><label className="field-label">Date<input required type="date" value={draft.date} onChange={e=>setDraft({...draft,date:e.target.value})}/></label></div><button className="primary-button submit-transaction" type="submit"><Plus size={17}/> Save transaction</button></motion.form></motion.div>}</AnimatePresence>
-    <AnimatePresence>{notice&&<motion.div className="toast" initial={{y:15,opacity:0}} animate={{y:0,opacity:1}} exit={{y:15,opacity:0}}><Check size={16}/>{notice}</motion.div>}</AnimatePresence>
-  </div>;
+const starter=[{id:"c1",title:"Track my December spending",group:"Today",messages:[]},{id:"c2",title:"Plan SIP for next 5 years",group:"Today",messages:[]},{id:"c3",title:"My monthly finance summary",group:"Today",messages:[]},{id:"c4",title:"Save ₹10,000 this month",group:"Yesterday",messages:[]},{id:"c5",title:"Analyze my expenses",group:"Yesterday",messages:[]},{id:"c6",title:"Build an emergency fund",group:"This Week",messages:[]},{id:"c7",title:"Debt repayment plan",group:"This Week",messages:[]}];
+const prompts=[{icon:TrendingUp,label:"Analyze my spending",prompt:"Analyze my spending and identify the biggest opportunities to save."},{icon:Coins,label:"Plan my savings",prompt:"Help me create a realistic monthly savings plan."},{icon:BarChart3,label:"Review my investments",prompt:"Help me review my investment strategy and explain the risks."},{icon:CalendarDays,label:"Build a monthly budget",prompt:"Build a practical monthly budget for me."}];
+const money=n=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(n||0);
+export default function App(){
+ const [section,setSection]=useState("AI");const [chats,setChats]=useState(()=>{try{return JSON.parse(localStorage.getItem("walletly_chats"))||starter}catch{return starter}});const [active,setActive]=useState("c1");const [query,setQuery]=useState("");const [text,setText]=useState("");const [toolOpen,setToolOpen]=useState(false);const [modelOpen,setModelOpen]=useState(false);const [model,setModel]=useState("Syntax (Advanced)");const [engine,setEngine]=useState(null);const [aiStatus,setAiStatus]=useState("idle");const [progress,setProgress]=useState(0);const [progressText,setProgressText]=useState("");const [menu,setMenu]=useState(false);const [mobile,setMobile]=useState(false);const [notice,setNotice]=useState("");const [transactions,setTransactions]=useState(()=>{try{return JSON.parse(localStorage.getItem("walletly_transactions"))||[]}catch{return []}});const [showAdd,setShowAdd]=useState(false);const [draft,setDraft]=useState({title:"",amount:"",type:"expense",category:"Food",date:new Date().toISOString().slice(0,10)});
+ const bottom=useRef(null);const activeChat=chats.find(c=>c.id===active)||chats[0];const modelList=useMemo(()=>prebuiltAppConfig.model_list||[],[]);
+ useEffect(()=>localStorage.setItem("walletly_chats",JSON.stringify(chats)),[chats]);useEffect(()=>localStorage.setItem("walletly_transactions",JSON.stringify(transactions)),[transactions]);useEffect(()=>bottom.current?.scrollIntoView({behavior:"smooth"}),[activeChat?.messages]);
+ const grouped=["Today","Yesterday","This Week"];
+ const newChat=()=>{const c={id:crypto.randomUUID(),title:"New conversation",group:"Today",messages:[]};setChats(p=>[c,...p]);setActive(c.id);setSection("AI");setMobile(false)};
+ const createTitle=s=>s.length>34?s.slice(0,34)+"…":s;
+ const total=transactions.reduce((a,t)=>a+(t.type==="income"?Number(t.amount):-Number(t.amount)),0);
+ async function loadModel(){if(!navigator.gpu){setAiStatus("unsupported");setProgressText("WebGPU is not supported by this browser/device.");return}setAiStatus("loading");setProgress(0);try{const pick=modelList.find(x=>/1b/i.test(x.model_id))||modelList[0];if(!pick)throw new Error("No compatible WebLLM model is available.");const e=await CreateMLCEngine(pick.model_id,{initProgressCallback:r=>{setProgress(Math.round((r.progress||0)*100));setProgressText(r.text||"Downloading model…")}});setEngine(e);setAiStatus("ready")}catch(e){setAiStatus("error");setProgressText(e.message||"Could not load model.")}}
+ async function send(value=text){const q=value.trim();if(!q)return;const msg={role:"user",content:q};const updated=chats.map(c=>c.id===active?{...c,title:c.messages.length?c.title:createTitle(q),messages:[...c.messages,msg]}:c);setChats(updated);setText("");setToolOpen(false);if(!engine){const answer=aiStatus==="unsupported"?"This device/browser does not expose WebGPU, so local model inference is unavailable here. The Walletly workspace still works. Amazon Ergo is open-weight, but its 1.1-trillion-parameter model is not a practical browser/mobile download; it needs a high-memory GPU server.": "W is ready for your prompt, but no local model is loaded yet. Open the model selector and load a supported browser model. For Amazon Ergo, connect a self-hosted GPU inference server; it is not a small on-device model.";setChats(p=>p.map(c=>c.id===active?{...c,messages:[...c.messages,msg,{role:"assistant",content:answer}]}:c));return}
+ setChats(p=>p.map(c=>c.id===active?{...c,messages:[...c.messages,msg,{role:"assistant",content:"",pending:true}]}:c));
+ try{const finance=transactions.map(t=>t.date+" "+t.title+" "+t.type+" ₹"+t.amount).join("\n");const stream=await engine.chat.completions.create({messages:[{role:"system",content:"You are Walletly, a helpful personal finance assistant. Use Indian rupees. Do not claim bank access. Treat transaction data as user-entered only.\n"+finance},...(activeChat?.messages||[]).slice(-10),msg],stream:true});let answer="";for await(const chunk of stream){answer+=chunk.choices?.[0]?.delta?.content||"";setChats(p=>p.map(c=>c.id===active?{...c,messages:c.messages.map((m,i)=>i===c.messages.length-1?{role:"assistant",content:answer,pending:true}:m)}:c))}setChats(p=>p.map(c=>c.id===active?{...c,messages:c.messages.map((m,i)=>i===c.messages.length-1?{role:"assistant",content:answer}:m)}:c))}catch(e){setChats(p=>p.map(c=>c.id===active?{...c,messages:c.messages.map((m,i)=>i===c.messages.length-1?{role:"assistant",content:"Local inference error: "+e.message}:m)}:c))}}
+ function addTransaction(e){e.preventDefault();if(!draft.title||!Number(draft.amount))return;setTransactions(p=>[{...draft,id:crypto.randomUUID(),amount:Number(draft.amount)},...p]);setDraft({title:"",amount:"",type:"expense",category:"Food",date:new Date().toISOString().slice(0,10)});setShowAdd(false);setNotice("Transaction saved");setTimeout(()=>setNotice(""),2000)}
+ function downloadCSV(){const rows=["Date,Title,Category,Type,Amount",...transactions.map(t=>[t.date,'"'+t.title+'"',t.category,t.type,t.amount].join(","))].join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([rows],{type:"text/csv"}));a.download="walletly.csv";a.click()}
+ return <div className="walletly-app">
+ <aside className={"sidebar "+(mobile?"mobile-open":"")}><div className="brand-row"><div className="coin-logo">W</div><div className="brand-copy"><b>Walletly</b><span>Your Money OS</span></div><button className="collapse-btn" onClick={()=>setMobile(false)}><Menu size={18}/></button></div>
+ <button className="new-chat" onClick={newChat}><Plus size={19}/>New Chat</button><div className="search-chat"><Search size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search chats…"/><kbd>Ctrl K</kbd></div>
+ <div className="chat-history">{grouped.map(g=>{const items=chats.filter(c=>c.group===g&&c.title.toLowerCase().includes(query.toLowerCase()));return items.length?<div className="history-group" key={g}><label>{g}</label>{items.map(c=><div key={c.id} className={"history-item "+(c.id===active&&section==="AI"?"chosen":"")}><button onClick={()=>{setActive(c.id);setSection("AI");setMobile(false)}}><MessageSquare size={17}/><span>{c.title}</span></button><button className="history-more" onClick={()=>setMenu(menu===c.id?false:c.id)}><MoreHorizontal size={17}/></button>{menu===c.id&&<div className="history-menu"><button onClick={()=>{setChats(p=>p.filter(x=>x.id!==c.id));if(active===c.id)newChat();setMenu(false)}}>Delete chat</button></div>}</div>)}</div>:null})}</div>
+ <button className="finance-shortcut" onClick={()=>setSection("Workspace")}><div className="finance-icon"><BarChart3 size={22}/></div><div><b>Finance Workspace</b><span>Expenses · Income · Investments</span></div><ChevronRight size={20}/></button>
+ <div className="sidebar-bottom"><button onClick={()=>setSection("Account")}><Settings2 size={17}/> Settings & account</button><div className="profile-mini"><div className="avatar">C</div><div><b>Chetan</b><span>Personal account</span></div><MoreHorizontal size={18}/></div></div></aside>
+ {mobile&&<div className="scrim" onClick={()=>setMobile(false)}/>}
+ <main className="main-panel"><header className="top-header"><div className="header-left"><button className="mobile-menu" onClick={()=>setMobile(true)}><Menu/></button><button className="workspace-select" onClick={()=>setSection("AI")}>Walletly AI <ChevronDown size={17}/></button></div><div className="header-right"><div className="model-wrap"><button className="model-select" onClick={()=>setModelOpen(!modelOpen)}><span className="tiny-coin">W</span><b>{model}</b><ChevronDown size={17}/></button>{modelOpen&&<div className="model-menu"><label>WALLETLY MODELS</label>{["Syntax (Advanced)","Clarix (Fast)","Velocx (Balanced)","Ergo (Open weights)"].map(m=><button key={m} onClick={()=>{setModel(m);setModelOpen(false);if(m.startsWith("Ergo"))setNotice("Ergo needs a dedicated GPU inference server; it cannot run in this browser.");}}>{m}{m===model&&<Check size={15}/>}</button>)}<p>Model routing is configurable. Ergo requires a separately hosted GPU runtime.</p></div>}</div><button className="header-icon"><Bell size={20}/></button><div className="header-avatar">C</div></div></header>
+ {section==="AI"?<div className="ai-screen">{activeChat?.messages?.length? <div className="conversation"><div className="conversation-title"><span>WALLETLY AI</span><h2>{activeChat.title}</h2></div>{activeChat.messages.map((m,i)=><motion.div initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} className={"chat-message "+m.role} key={i}><div className="msg-avatar">{m.role==="assistant"?"W":"C"}</div><div><label>{m.role==="assistant"?"Walletly":"You"}</label><p>{m.content}{m.pending&&<i className="cursor-blink"/>}</p></div></motion.div>)}<div ref={bottom}/></div>:<div className="welcome-screen"><div className="welcome-logo"><div className="coin-logo big">W</div><div className="logo-glow"/></div><h1>Hello, Chetan</h1><p>How can I help you with your money today?</p><div className="prompt-grid">{prompts.map(p=><motion.button whileHover={{y:-4}} whileTap={{scale:.98}} key={p.label} onClick={()=>send(p.prompt)}><p.icon size={28}/><span>{p.label}</span></motion.button>)}</div></div>}
+ <div className="composer-area">{aiStatus!=="ready"&&aiStatus!=="idle"&&<div className="model-status">{aiStatus==="loading"?<><span>{progressText||"Loading local model"}</span><b>{progress}%</b><div className="progress"><i style={{width:progress+"%"}}/></div></>:<span>{progressText}</span>}</div>}<form className="composer" onSubmit={e=>{e.preventDefault();send()}}><textarea value={text} onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}}} placeholder="Message Walletly..." rows={1}/><div className="composer-tools"><div className="composer-left"><button type="button" className="round-tool" onClick={()=>setNotice("Attachments are coming soon")}><Plus size={21}/></button><button type="button" className="round-tool" onClick={()=>setNotice("File attachments are coming soon")}><Paperclip size={19}/></button><div className="tool-wrap"><button type="button" className="tools-button" onClick={()=>setToolOpen(!toolOpen)}><Database size={20}/>Tools <ChevronDown size={16}/></button>{toolOpen&&<div className="tools-menu"><button type="button" onClick={()=>{setToolOpen(false);setShowAdd(true)}}><Plus size={15}/>Add transaction</button><button type="button" onClick={()=>{setToolOpen(false);setSection("Workspace")}}><BarChart3 size={15}/>Finance workspace</button><button type="button" onClick={()=>{setToolOpen(false);downloadCSV()}}><Download size={15}/>Export financial data</button><button type="button" onClick={()=>{setToolOpen(false);loadModel()}}><BrainCircuit size={15}/>Load on-device model</button></div>}</div></div><button type="submit" className="send-button" disabled={!text.trim()}><ArrowUp size={22}/></button></div></form><div className="composer-note"><ShieldCheck size={13}/> Walletly can make mistakes. Verify important financial decisions.</div></div>
+ <nav className="bottom-nav"><button className="active" onClick={()=>setSection("AI")}><span className="nav-coin">W</span><b>AI</b></button><button onClick={()=>setSection("Home")}><House size={23}/><span>Home</span></button><button onClick={()=>setSection("Workspace")}><Layers size={24}/><span>Workspace</span></button><button onClick={()=>setSection("Account")}><User size={23}/><span>Account</span></button></nav></div>:section==="Workspace"?<div className="workspace-screen"><div className="workspace-title"><span>YOUR FINANCE WORKSPACE</span><h1>Money at a glance.</h1><p>Track your income, expenses and investments in one place.</p><button className="blue-action" onClick={()=>setShowAdd(true)}><Plus size={17}/> Add transaction</button></div><div className="finance-cards"><div><span>Net recorded cash flow</span><b>{money(total)}</b></div><div><span>Recorded income</span><b>{money(transactions.filter(t=>t.type==="income").reduce((a,t)=>a+Number(t.amount),0))}</b></div><div><span>Recorded expenses</span><b>{money(transactions.filter(t=>t.type==="expense").reduce((a,t)=>a+Number(t.amount),0))}</b></div></div><div className="ledger-card"><div className="ledger-head"><h2>Recent transactions</h2><button onClick={downloadCSV}>Export CSV</button></div>{transactions.map(t=><div className="ledger-row" key={t.id}><div><b>{t.title}</b><span>{t.category} · {t.date}</span></div><strong className={t.type}>{t.type==="income"?"+":"−"}{money(t.amount)}</strong></div>)}{!transactions.length&&<p className="empty-ledger">No transactions yet. Add your first record.</p>}</div></div>:<div className="account-screen"><div className="workspace-title"><span>YOUR WALLETLY ACCOUNT</span><h1>Account & settings</h1><p>Personalise your money workspace.</p></div><div className="ledger-card"><h2>Privacy & local AI</h2><p>Transactions are stored in this browser. WebLLM runs supported models locally when WebGPU is available.</p><button className="blue-action" onClick={loadModel}><Download size={16}/> Load local AI model</button><p className="small-note">Amazon Ergo is open-weight but requires a high-memory GPU server; it is not suitable for browser inference on a typical phone.</p></div></div>}
+ </main>
+ <AnimatePresence>{showAdd&&<motion.div className="modal-scrim" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={()=>setShowAdd(false)}><motion.form className="transaction-modal" initial={{y:15,opacity:0}} animate={{y:0,opacity:1}} onSubmit={addTransaction} onClick={e=>e.stopPropagation()}><div className="modal-head"><h2>New transaction</h2><button type="button" onClick={()=>setShowAdd(false)}><X/></button></div><div className="type-tabs"><button type="button" className={draft.type==="expense"?"selected":""} onClick={()=>setDraft({...draft,type:"expense"})}>Expense</button><button type="button" className={draft.type==="income"?"selected":""} onClick={()=>setDraft({...draft,type:"income"})}>Income</button></div><label>Description<input required value={draft.title} onChange={e=>setDraft({...draft,title:e.target.value})} placeholder="e.g. Groceries"/></label><label>Amount (₹)<input required type="number" min="1" value={draft.amount} onChange={e=>setDraft({...draft,amount:e.target.value})} placeholder="0"/></label><label>Category<select value={draft.category} onChange={e=>setDraft({...draft,category:e.target.value})}>{["Food","Housing","Transport","Bills","Shopping","Health","Education","Other"].map(x=><option key={x}>{x}</option>)}</select></label><label>Date<input type="date" value={draft.date} onChange={e=>setDraft({...draft,date:e.target.value})}/></label><button className="blue-action" type="submit">Save transaction</button></motion.form></motion.div>}</AnimatePresence>
+ <AnimatePresence>{notice&&<motion.div className="toast" initial={{y:12,opacity:0}} animate={{y:0,opacity:1}} exit={{y:12,opacity:0}}>{notice}<button onClick={()=>setNotice("")}><X size={14}/></button></motion.div>}</AnimatePresence></div>
 }
-
-function StatCard({label,value,icon:Icon,tone,note}) {
-  return <motion.div className="stat-card" whileHover={{y:-3}} transition={{duration:.18}}><div className="stat-top"><span>{label}</span><div className={"stat-icon "+tone}><Icon size={17}/></div></div><strong className="stat-value">{value}</strong><span className="stat-note">{note}</span></motion.div>;
-}
-function TransactionList({items,removable=false,onRemove}) {
-  const icons = { Income: ArrowDownLeft, Food: CreditCard, Housing: Home, Transport: BriefcaseBusiness, Bills: FileText, Shopping: CreditCard };
-  return <div className="transaction-list">{items.map(t=>{const Icon=icons[t.category]||Wallet;return <div className="transaction-row" key={t.id}><div className={"transaction-icon "+(t.type==="income"?"income-icon":"expense-icon")}><Icon size={17}/></div><div className="transaction-info"><strong>{t.title}</strong><span>{t.category} · {shortDate(t.date)}</span></div><div className={"transaction-amount "+(t.type==="income"?"positive":"")}>{t.type==="income"?"+":"−"}{money(t.amount)}</div>{removable&&<button className="remove-transaction" onClick={()=>onRemove(t.id)} title="Delete transaction"><X size={15}/></button>}</div>})}</div>;
-}
-export default App;
