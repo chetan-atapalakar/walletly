@@ -348,7 +348,7 @@ export default function App() {
         </div>
         <button className="finance-shortcut" onClick={() => navigate("Workspace")}>
           <div className="finance-icon"><BarChart3 size={22} /></div>
-          <div><b>Finance Workspace</b><span>Expenses · Income · Investments</span></div>
+          <div><b>Finance Workspace</b><span>Income · Expenses · Cash flow</span></div>
           <ChevronRight size={20} />
         </button>
         <div className="sidebar-bottom">
@@ -449,7 +449,7 @@ export default function App() {
           <div className="workspace-screen">
             <div className="workspace-title">
               <span>YOUR FINANCE WORKSPACE</span><h1>Money at a glance.</h1>
-              <p>Track your income, expenses and investments in one place.</p>
+              <p>Track your income, expenses and cash flow in one place.</p>
               <button className="blue-action" onClick={() => setShowAdd(true)}><Plus size={17} />Add transaction</button>
             </div>
             <div className="finance-cards">
