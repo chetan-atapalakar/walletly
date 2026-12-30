@@ -17,23 +17,32 @@ function normalize(text){
 function classify(text){
   const q=text.toLowerCase();
   const matches=aliases.filter(([re])=>re.test(q)).map(([,intent])=>intent);
-  const intent=matches[0]||"general";
-  const confidence=intent==="general"?0.28:Math.min(.96,.62+matches.length*.09);
-  return {intent,confidence,signals:[...new Set(matches)]};
+  const unique=[...new Set(matches)];
+  const intent=unique[0]||"general";
+  const confidence=intent==="general"?0:Math.min(.96,.58+Math.max(0,unique.length-1)*.08);
+  return {intent,confidence,signals:unique};
+}
+function parseAmount(value, unit=""){
+  const n=Number(String(value).replace(/,/g,""));
+  if(!Number.isFinite(n))return null;
+  const multiplier=/^(k|thousand)$/i.test(unit.trim())?1000:/^(lakh|lac)$/i.test(unit.trim())?100000:/^(cr|crore)$/i.test(unit.trim())?10000000:1;
+  return n*multiplier;
 }
 function extract(text){
-  const amountMatches=[...text.matchAll(/(?:₹|rs\.?\s?|inr\s?)([\d,]+(?:\.\d{1,2})?)|\b([\d,]+(?:\.\d{1,2})?)\s?(?:rupees|rs)\b/gi)];
-  const amount=amountMatches.length?Number((amountMatches[0][1]||amountMatches[0][2]).replace(/,/g,"")):null;
-  const month=(text.match(/\b(this month|next month|monthly|weekly|this week|today|December|January|February|March|April|May|June|July|August|September|October|November)\b/i)||[])[0]||null;
+  const currency=text.match(/(?:₹|rs\.?\s*|inr\s*)([\d,]+(?:\.\d{1,2})?)(\s*(?:k|thousand|lakh|lac|cr|crore)?)/i);
+  const shorthand=text.match(/\b([\d,]+(?:\.\d{1,2})?)\s*(k|thousand|lakh|lac|cr|crore)\b/i);
+  const contextual=text.match(/\b(?:budget|income|salary|save|saving|invest|sip|amount|earn|spend|expense)\D{0,18}([\d,]+(?:\.\d{1,2})?)\b/i);
+  const amount=currency?parseAmount(currency[1],currency[2]):shorthand?parseAmount(shorthand[1],shorthand[2]):contextual?parseAmount(contextual[1]):null;
+  const period=(text.match(/\b(this month|next month|monthly|weekly|this week|today|tomorrow|January|February|March|April|May|June|July|August|September|October|November|December)\b/i)||[])[0]||null;
   const years=(text.match(/\b(\d{1,2})\s*(?:years?|yrs?)\b/i)||[])[1];
-  return {amount,period:month,years:years?Number(years):null};
+  return {amount,period,years:years?Number(years):null};
 }
 function aggregate(transactions){
   const income=transactions.filter(t=>t.type==="income").reduce((a,t)=>a+Number(t.amount||0),0);
   const expenses=transactions.filter(t=>t.type==="expense").reduce((a,t)=>a+Number(t.amount||0),0);
   const byCategory={};
   transactions.filter(t=>t.type==="expense").forEach(t=>byCategory[t.category]=(byCategory[t.category]||0)+Number(t.amount||0));
-  return {income,expenses,net:income-expenses,rate:income?Math.max(0,(income-expenses)/income*100):0,byCategory};
+  return {income,expenses,net:income-expenses,rate:income?(income-expenses)/income*100:0,byCategory};
 }
 function topCategories(byCategory){
   return Object.entries(byCategory).sort((a,b)=>b[1]-a[1]).slice(0,3);
@@ -61,7 +70,7 @@ function answerFor(intent, facts, entities, raw){
   if(intent==="income") return income? `Your recorded income totals ${money(income)}. Your recorded expenses are ${money(expenses)}, leaving ${money(net)} in net cash flow. These are entered records only.`:"There are no income entries recorded yet. Add your salary or other inflows in Finance Workspace to build an accurate summary.";
   if(intent==="summary") return `Walletly recorded finance summary:\n\n• Income: ${money(income)}\n• Expenses: ${money(expenses)}\n• Net cash flow: ${money(net)}\n• Savings rate: ${rate.toFixed(1)}%\n• Expense categories tracked: ${Object.keys(byCategory).length}\n\nThis summary includes only records entered into this browser.`;
   if(intent==="transaction") return "I can use transactions already entered in Finance Workspace. To add a new one, open Tools → Add transaction. For a correction, tell me the transaction description and the corrected amount.";
-  return `I’ve processed your message and prepared it for Walletly’s finance workflow.\n\n**What I detected:** ${intent==="general"?"General question":intent.charAt(0).toUpperCase()+intent.slice(1)}\n**Prompt:** ${raw}\n\nI’m currently a lightweight prompt-processing engine, not a trained generative language model. I can classify finance requests, extract amounts and periods, calculate from your recorded data, and ask for missing inputs. For open-ended explanations, give me a little more context or use the prompt preview to refine the request.`;
+  return `I can help with spending analysis, savings calculations, monthly budgets, income summaries and investment education.\n\nI couldn’t confidently map this message to one of those workflows yet. Could you rephrase it as a finance task or tell me what outcome you need?\n\nYour message: “${raw}”`;
 }
 
 export function processWalletlyPrompt(input, transactions=[], mode="Syntax (Advanced)", history=[]){
