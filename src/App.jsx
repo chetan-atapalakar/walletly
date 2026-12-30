@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from "react";
 import {AnimatePresence,motion} from "framer-motion";
-import {Activity,ArrowUp,BarChart3,CalendarDays,ChevronDown,ChevronRight,Database,FileText,House,Layers,Menu,MessageSquare,MoreHorizontal,Paperclip,Plus,Search,Settings2,ShieldCheck,SlidersHorizontal,Sparkles,User,Bell,Wallet,X,Command ,Download,Check,TrendingUp,Coins} from "lucide-react";
+import {Activity,ArrowUp,BarChart3,CalendarDays,ChevronDown,ChevronRight,Database,FileText,House,Layers,Menu,MessageSquare,MoreHorizontal,Paperclip,Plus,Search,Settings2,ShieldCheck,SlidersHorizontal,Sparkles,User,Bell,Wallet,X,Command,Download,Check,TrendingUp,Coins} from "lucide-react";
 import "./style.css";
 
 const starter=[{id:"c1",title:"Track my December spending",group:"Today",messages:[]},{id:"c2",title:"Plan SIP for next 5 years",group:"Today",messages:[]},{id:"c3",title:"My monthly finance summary",group:"Today",messages:[]},{id:"c4",title:"Save ₹10,000 this month",group:"Yesterday",messages:[]},{id:"c5",title:"Analyze my expenses",group:"Yesterday",messages:[]},{id:"c6",title:"Build an emergency fund",group:"This Week",messages:[]},{id:"c7",title:"Debt repayment plan",group:"This Week",messages:[]}];
