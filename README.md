@@ -36,7 +36,7 @@ You write down what you earn and what you spend. You look back at it whenever yo
 There is no sign-up, no bank login and no server holding your numbers. Everything stays on your own device.
 
 > [!NOTE]
-> **About the chat:** Walletly does not come with any AI built in. The chat screen is ready and waiting, but no model, API or backend is included. Until you connect your own, it will not write any replies. More on that [below](#-connecting-an-ai).
+> **About the Analyst:** Walletly does not use an AI model or external AI API. It calculates supported finance answers from the transactions you enter, directly in your browser. Read more about the local finance engine [below](#-walletly-analyst-intelligence-without-an-ai-api).
 
 ---
 
