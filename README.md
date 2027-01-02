@@ -21,7 +21,7 @@
 <img src="https://img.shields.io/badge/Runs%20in-Your%20Browser-38A9E8?style=for-the-badge" alt="Runs in your browser" />
 <img src="https://img.shields.io/badge/Data-Stays%20Local-1685C6?style=for-the-badge" alt="Data stays local" />
 <img src="https://img.shields.io/badge/Bank%20Sync-None-203247?style=for-the-badge" alt="No bank sync" />
-<img src="https://img.shields.io/badge/AI-Bring%20Your%20Own-38A9E8?style=for-the-badge" alt="Bring your own AI" />
+<img src="https://img.shields.io/badge/Intelligence-Local%20Math%20Engine-38A9E8?style=for-the-badge" alt="Local mathematical finance engine" />
 
 </div>
 
@@ -44,11 +44,12 @@ There is no sign-up, no bank login and no server holding your numbers. Everythin
 
 | | Feature | In simple words |
 |---|---|---|
-| 💬 | **Chat screen** | Start a new chat, look through your old chats, and search them quickly |
+| 🧮 | **Walletly Analyst** | Ask finance questions and receive deterministic answers from local calculations — no AI API or model required |
 | ➕ | **Add transactions** | Save your income and expenses |
 | 🔍 | **Review them** | See everything you have added in one place |
 | 📤 | **Export** | Download your transactions as a CSV backup |
 | 🏠 | **Three screens** | Home, Finance Workspace and Account |
+| 📊 | **Financial intelligence dashboard** | Six-month cash-flow trends, category analysis, savings rate and rule-based alerts |
 | 🎨 | **Clean, modern look** | A glass-style design that works on phones and big screens, with smooth animations |
 | 💾 | **Saved in your browser** | Your chats and transactions stay on your device |
 
@@ -96,11 +97,21 @@ Here is what Walletly does with your information, plainly:
 
 ---
 
-## 🤖 Connecting an AI
+## 🧮 Walletly Analyst: intelligence without an AI API
 
-Right now, the chat works like a notebook. You can type messages, and they are saved in your chat history. That is all.
+Walletly Analyst does not call an LLM, AI API or external model. It interprets supported finance questions with deterministic JavaScript calculations against transactions entered by the user.
 
-No AI answers will appear until you connect a provider or model. The screen was built so you can add one later without changing the rest of the app. Pick whichever provider you like.
+Current analysis includes:
+- Income, expenses and net cash flow
+- Savings-rate calculations
+- Spending by category and largest expense
+- Month-on-month comparison
+- Straight-line month-end expense run rate
+- 20% savings benchmark calculations
+
+The dashboard adds six-month cash-flow trends and rule-based insights. Every insight is tied to a formula or a threshold and can be explained. Month-end run rates are estimates, not predictions. The engine does not access bank accounts, infer missing transactions or provide investment recommendations.
+
+**Privacy:** analysis runs in the browser against local transaction records. No finance data is sent to an AI provider.
 
 ---
 
