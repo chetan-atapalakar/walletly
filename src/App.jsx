@@ -7,6 +7,7 @@ import {
   Sparkles, TrendingUp, User, X
 } from "lucide-react";
 import "./style.css";
+import { answerFinanceQuestion, buildFinanceSnapshot, buildFinanceInsights, buildMonthlyHistory } from "./financeEngine.js";
 
 const STARTER_CHATS = [
   { id: "c1", title: "Track my December spending", group: "Today", messages: [] },
@@ -20,10 +21,10 @@ const STARTER_CHATS = [
 
 const CATEGORIES = ["Food", "Housing", "Transport", "Bills", "Shopping", "Health", "Education", "Other"];
 const PROMPTS = [
-  { icon: TrendingUp, label: "Analyze my spending", prompt: "Analyze my spending and identify the biggest opportunities to save." },
-  { icon: Coins, label: "Plan my savings", prompt: "Help me create a realistic monthly savings plan." },
-  { icon: BarChart3, label: "Review my investments", prompt: "Help me review my investment strategy and explain the risks." },
-  { icon: CalendarDays, label: "Build a monthly budget", prompt: "Build a practical monthly budget for me." }
+  { icon: TrendingUp, label: "Analyse monthly spending", prompt: "How much did I spend this month?" },
+  { icon: Coins, label: "Calculate savings rate", prompt: "What is my savings rate this month?" },
+  { icon: BarChart3, label: "Find largest expense", prompt: "What is my largest expense this month?" },
+  { icon: CalendarDays, label: "Estimate month-end spend", prompt: "Estimate my month-end expenses." }
 ];
 
 function makeId() {
@@ -172,6 +173,10 @@ export default function App() {
     result.net = result.income - result.expenses;
     return result;
   }, { income: 0, expenses: 0, net: 0 }), [transactions]);
+  const financeSnapshot = useMemo(() => buildFinanceSnapshot(transactions), [transactions]);
+  const financeInsights = useMemo(() => buildFinanceInsights(financeSnapshot), [financeSnapshot]);
+  const monthlyHistory = useMemo(() => buildMonthlyHistory(transactions), [transactions]);
+  const maxMonthlyValue = Math.max(1, ...monthlyHistory.flatMap(item => [item.income, item.expenses]));
 
   useEffect(() => saveLocal("walletly_chats", chats), [chats]);
   useEffect(() => saveLocal("walletly_transactions", transactions), [transactions]);
@@ -242,25 +247,23 @@ export default function App() {
     const content = String(value || "").trim();
     if (!content) return;
     const target = chats.find(chat => chat.id === active) || chats[0];
+    const userMessage = { id: makeId(), role: "user", content };
+    const analystMessage = { id: makeId(), role: "assistant", content: answerFinanceQuestion(content, transactions) };
     if (!target) {
       const replacement = makeChat();
       replacement.title = createTitle(content);
-      replacement.messages = [{ id: makeId(), role: "user", content }];
+      replacement.messages = [userMessage, analystMessage];
       setChats([replacement]);
       setActive(replacement.id);
     } else {
       setChats(current => current.map(chat => chat.id === target.id
-        ? {
-            ...chat,
-            title: chat.messages.length ? chat.title : createTitle(content),
-            messages: [...chat.messages, { id: makeId(), role: "user", content }]
-          }
+        ? { ...chat, title: chat.messages.length ? chat.title : createTitle(content), messages: [...chat.messages, userMessage, analystMessage] }
         : chat
       ));
     }
     setComposerText("");
     setToolsOpen(false);
-    notify("Saved on this device. No AI reply is generated until a provider is connected.", 2600);
+    notify("Walletly Analyst calculated this on your device. No AI API was called.", 2600);
   }
 
   function addTransaction(event) {
@@ -367,12 +370,12 @@ export default function App() {
         <header className="top-header">
           <div className="header-left">
             <button className="mobile-menu" onClick={() => setMobileOpen(true)} aria-label="Open menu"><Menu /></button>
-            <button className="workspace-select" onClick={() => navigate("AI")}>Walletly AI <ChevronDown size={17} /></button>
+            <button className="workspace-select" onClick={() => navigate("AI")}>Walletly Analyst <ChevronDown size={17} /></button>
           </div>
           <div className="header-right">
             <div className="model-wrap">
-              <div className="model-select" aria-label="AI provider not connected">
-                <span className="tiny-coin">W</span><b>Connect your AI model</b>
+              <div className="model-select" aria-label="Local deterministic finance engine">
+                <span className="tiny-coin">W</span><b>Local finance engine</b>
               </div>
             </div>
             <button className="header-icon" onClick={() => notify("You’re all caught up.")} aria-label="Notifications"><Bell size={20} /></button>
@@ -388,7 +391,7 @@ export default function App() {
                 {activeChat.messages.map(message => (
                   <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={"chat-message " + message.role} key={message.id}>
                     <div className="msg-avatar">{message.role === "assistant" ? "W" : "C"}</div>
-                    <div><label>{message.role === "assistant" ? "Walletly" : "You"}</label><p>{message.content}</p></div>
+                    <div><label>{message.role === "assistant" ? "Walletly Analyst · Local calculation" : "You"}</label><p>{message.content}</p></div>
                   </motion.div>
                 ))}
                 <div ref={bottomRef} />
@@ -397,7 +400,7 @@ export default function App() {
               <div className="welcome-screen">
                 <div className="welcome-logo"><div className="coin-logo big">W</div><div className="logo-glow" /></div>
                 <h1>Hello, Chetan</h1>
-                <p>How can I help you with your money today?</p>
+                <p>Ask a question. Get an answer from your actual records.</p>
                 <div className="prompt-grid">
                   {PROMPTS.map(prompt => (
                     <motion.button whileHover={{ y: -4 }} whileTap={{ scale: 0.98 }} key={prompt.label} onClick={() => { setComposerText(prompt.prompt); composerRef.current?.focus(); }}>
@@ -420,7 +423,7 @@ export default function App() {
                       send();
                     }
                   }}
-                  placeholder="Message Walletly…"
+                  placeholder="Ask Walletly about your finances…"
                   rows={1}
                   aria-label="Message Walletly"
                 />
@@ -442,7 +445,7 @@ export default function App() {
                   <button type="submit" className="send-button" disabled={!composerText.trim()} aria-label="Save message locally"><ArrowUp size={22} /></button>
                 </div>
               </form>
-              <div className="composer-note"><ShieldCheck size={13} />No AI provider is connected. Messages are saved locally on this device.</div>
+              <div className="composer-note"><ShieldCheck size={13} />Local finance engine · Mathematical rules only · No AI API</div>
             </div>
           </div>
         ) : section === "Workspace" ? (
@@ -472,35 +475,48 @@ export default function App() {
           <div className="account-screen">
             <div className="workspace-title"><span>YOUR WALLETLY ACCOUNT</span><h1>Account & settings</h1><p>Personalise your money workspace.</p></div>
             <div className="ledger-card">
-              <h2>Privacy & AI provider</h2>
-              <p>Chat history and transactions are stored in this browser. No AI model, LLM runtime or external AI API is connected. Walletly will not generate AI replies until you add your preferred provider.</p>
-              <p className="small-note">Transaction records are entered manually and are not synced with a bank account. Export a CSV backup before clearing browser data.</p>
+              <h2>Privacy & local intelligence</h2>
+              <p>Walletly Analyst runs deterministic calculations in your browser. It uses transaction totals, percentages, date ranges, category aggregation and straight-line projections. No LLM, AI API, external model or bank connection is used.</p>
+              <p className="small-note">Your transactions and chat history remain in this browser's local storage. Analysis is only as complete as the records you enter. Export a CSV backup before clearing browser data.</p>
             </div>
           </div>
         ) : (
-          <div className="home-screen workspace-screen">
-            <div className="workspace-title">
-              <span>YOUR MONEY OS</span><h1>Your finances, in focus.</h1>
-              <p>A simple live view of the transactions you have recorded in Walletly.</p>
-              <button className="blue-action" onClick={() => navigate("AI")}><MessageSquare size={16} />Open chat workspace</button>
+          <div className="finance-dashboard">
+            <div className="fd-heading">
+              <div><span className="fd-eyebrow">WALLETLY FINANCIAL INTELLIGENCE</span><h1>Financial overview</h1><p>{financeSnapshot.monthLabel} · Calculated from your recorded transactions</p></div>
+              <button className="fd-add" onClick={() => setShowAdd(true)}><Plus size={17} />Add transaction</button>
             </div>
-            <div className="finance-cards">
-              <div><span>Net recorded cash flow</span><b>{money(totals.net)}</b></div>
-              <div><span>Recorded income</span><b>{money(totals.income)}</b></div>
-              <div><span>Recorded expenses</span><b>{money(totals.expenses)}</b></div>
+            <div className="fd-kpis">
+              <article className="fd-kpi fd-kpi-primary"><span>NET CASH FLOW</span><strong>{money(financeSnapshot.net)}</strong><small>{financeSnapshot.net>=0?"Positive recorded cash flow":"Expenses exceed income"}</small></article>
+              <article className="fd-kpi"><span>RECORDED INCOME</span><strong>{money(financeSnapshot.income)}</strong><small>{financeSnapshot.incomeCount} income entries this month</small></article>
+              <article className="fd-kpi"><span>RECORDED EXPENSES</span><strong>{money(financeSnapshot.expenses)}</strong><small>{financeSnapshot.expenseCount} expense entries this month</small></article>
+              <article className="fd-kpi"><span>SAVINGS RATE</span><strong>{financeSnapshot.savingsRate===null?"—":financeSnapshot.savingsRate.toFixed(1)+"%"}</strong><small>{financeSnapshot.savingsRate===null?"Add income to calculate":"Net cash flow ÷ income"}</small></article>
             </div>
-            <div className="ledger-card">
-              <div className="ledger-head"><h2>Quick actions</h2></div>
-              <div className="home-actions">
-                <button className="blue-action" onClick={() => setShowAdd(true)}><Plus size={16} />Add transaction</button>
-                <button className="blue-action" onClick={() => navigate("Workspace")}><Layers size={16} />Open finance workspace</button>
-                <button className="blue-action" onClick={() => navigate("AI")}><Sparkles size={16} />Start a chat</button>
+            <div className="fd-chart-panel">
+              <div className="fd-panel-heading"><div><h2>Cash-flow trend</h2><p>Six-month view · recorded data only</p></div><div className="fd-legend"><span><i className="fd-income-dot" />Income</span><span><i className="fd-expense-dot" />Expenses</span></div></div>
+              <div className="fd-chart">
+                {monthlyHistory.map(month=><div className="fd-month" key={month.key}><div className="fd-bars"><div className="fd-bar fd-bar-income" style={{height:Math.max(month.income?5:0,month.income/maxMonthlyValue*100)+"%"}} title={"Income "+money(month.income)} /><div className="fd-bar fd-bar-expense" style={{height:Math.max(month.expenses?5:0,month.expenses/maxMonthlyValue*100)+"%"}} title={"Expenses "+money(month.expenses)} /></div><span>{month.label}</span></div>)}
               </div>
+              {!transactions.length&&<div className="fd-chart-empty">Your six-month chart will appear after you add transactions.</div>}
             </div>
+            <div className="fd-lower-grid">
+              <section className="fd-panel"><div className="fd-panel-heading"><div><h2>Spending by category</h2><p>Current month · expense records</p></div></div>
+                {financeSnapshot.categories.length?<div className="fd-category-list">{financeSnapshot.categories.slice(0,6).map((category,index)=><div className="fd-category" key={category.name}><div className="fd-category-line"><span>{category.name}</span><strong>{money(category.amount)}</strong></div><div className="fd-track"><i style={{width:category.share+"%"}} data-index={index} /></div><small>{category.share.toFixed(1)}% of recorded expenses</small></div>)}</div>:<p className="fd-empty">No expense categories to show for this month.</p>}
+              </section>
+              <section className="fd-panel"><div className="fd-panel-heading"><div><h2>Walletly intelligence</h2><p>Rule-based findings · no AI API</p></div><span className="fd-live"><i />LIVE</span></div>
+                <div className="fd-insights">{financeInsights.map(insight=><article className={"fd-insight fd-insight-"+insight.tone} key={insight.title}><span className="fd-insight-mark">{insight.tone==="warning"?"!":insight.tone==="good"?"✓":"i"}</span><div><strong>{insight.title}</strong><p>{insight.body}</p></div></article>)}</div>
+                <button className="fd-ask" onClick={()=>navigate("AI")}><Sparkles size={16} />Ask Walletly Analyst</button>
+              </section>
+            </div>
+            <section className="fd-panel fd-activity"><div className="fd-panel-heading"><div><h2>Recent transactions</h2><p>Latest entries saved on this device</p></div><button className="fd-text-action" onClick={()=>navigate("Workspace")}>View all <ChevronRight size={15} /></button></div>
+              {transactions.slice(0,5).map(item=><div className="fd-transaction" key={item.id}><div className="fd-transaction-icon">{item.type==="income"?"↙":"↗"}</div><div className="fd-transaction-name"><strong>{item.title}</strong><span>{item.category} · {item.date}</span></div><b className={item.type}>{item.type==="income"?"+":"−"}{money(item.amount)}</b></div>)}
+              {!transactions.length&&<p className="fd-empty">No transactions yet. Add your first income or expense.</p>}
+            </section>
+            <p className="fd-footnote"><ShieldCheck size={13} />All figures are calculated locally from the transactions you enter. Month-end figures are estimates, never guarantees.</p>
           </div>
         )}
         <nav className="bottom-nav">
-          <button className={section === "AI" ? "active" : ""} onClick={() => navigate("AI")}><span className="nav-coin">W</span><b>AI</b></button>
+          <button className={section === "AI" ? "active" : ""} onClick={() => navigate("AI")}><span className="nav-coin">W</span><b>Analyst</b></button>
           <button className={section === "Home" ? "active" : ""} onClick={() => navigate("Home")}><House size={23} /><span>Home</span></button>
           <button className={section === "Workspace" ? "active" : ""} onClick={() => navigate("Workspace")}><Layers size={24} /><span>Workspace</span></button>
           <button className={section === "Account" ? "active" : ""} onClick={() => navigate("Account")}><User size={23} /><span>Account</span></button>

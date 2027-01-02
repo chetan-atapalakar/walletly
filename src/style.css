@@ -237,3 +237,74 @@ button:active{transform:scale(.975)}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+/* Walletly Financial Intelligence — dark analytical dashboard inspired by the supplied reference. */
+.finance-dashboard{width:min(1480px,100%);margin:0 auto;padding:30px clamp(16px,2.5vw,34px) 118px;color:#edf4ff}
+.fd-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:22px}
+.fd-eyebrow{display:block;color:#6f9bbd;font-size:10px;font-weight:800;letter-spacing:.17em}
+.fd-heading h1{margin:8px 0 5px;color:#f2f6ff;font:800 clamp(27px,3vw,38px)/1.1 Manrope,sans-serif;letter-spacing:-1.2px}
+.fd-heading p{margin:0;color:#91a5c0;font-size:13px}
+.fd-add{height:44px;padding:0 16px;border-radius:11px;background:linear-gradient(135deg,#2c9de0,#176fbc);color:#fff;display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:750;box-shadow:0 8px 20px #0875c02b}
+.fd-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.fd-kpi,.fd-panel,.fd-chart-panel{min-width:0;border:1px solid #263852;border-radius:15px;background:linear-gradient(145deg,#152238,#101a2b 78%);box-shadow:0 12px 30px #07101f25,inset 0 1px #ffffff08}
+.fd-kpi{padding:17px 18px;display:flex;flex-direction:column;gap:8px}
+.fd-kpi>span{font-size:9px;color:#8fa3bd;font-weight:800;letter-spacing:.12em}
+.fd-kpi strong{font:750 clamp(20px,2vw,28px)/1.1 Manrope,sans-serif;color:#f2f6ff;overflow-wrap:anywhere}
+.fd-kpi small{color:#8499b4;font-size:10px}
+.fd-kpi-primary{background:linear-gradient(140deg,#163650,#13273b 75%);border-color:#24526d}
+.fd-kpi-primary strong{color:#62d5cb}
+.fd-chart-panel,.fd-panel{padding:18px 19px}
+.fd-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}
+.fd-panel-heading h2{margin:0;color:#e9f1fd;font:700 15px Manrope,sans-serif;letter-spacing:-.2px}
+.fd-panel-heading p{margin:5px 0 0;color:#8399b4;font-size:10px}
+.fd-legend{display:flex;align-items:center;gap:13px;flex-wrap:wrap}
+.fd-legend span{display:flex;align-items:center;gap:6px;color:#9aacc4;font-size:10px}
+.fd-legend i{width:7px;height:7px;border-radius:50%;display:inline-block}
+.fd-income-dot{background:#23b8d3}.fd-expense-dot{background:#f59e0b}
+.fd-chart{height:190px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:13px;padding:12px 6px 0;border-bottom:1px solid #26354a}
+.fd-month{min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:9px}
+.fd-bars{height:100%;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:5px}
+.fd-bar{width:min(22px,35%);min-height:0;border-radius:5px 5px 1px 1px;transition:height .25s ease}
+.fd-bar-income{background:linear-gradient(180deg,#39c8de,#1686bf)}
+.fd-bar-expense{background:linear-gradient(180deg,#f5b84b,#d87922)}
+.fd-month>span{color:#8ca2bd;font-size:10px}
+.fd-chart-empty{padding:12px 0 0;color:#8399b4;font-size:11px}
+.fd-lower-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:14px;margin:14px 0}
+.fd-category-list{display:grid;gap:14px}
+.fd-category-line{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px}
+.fd-category-line span{color:#b6c5d9;font-size:11px}
+.fd-category-line strong{color:#eef4ff;font-size:11px}
+.fd-track{height:6px;border-radius:99px;background:#25354d;overflow:hidden}
+.fd-track i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#1db8cf,#439de9)}
+.fd-category small{display:block;margin-top:4px;color:#8298b4;font-size:9px}
+.fd-empty{margin:6px 0;color:#8399b4;font-size:11px;line-height:1.6}
+.fd-live{display:flex;align-items:center;gap:6px;color:#75d4b0;font-size:9px;font-weight:800;letter-spacing:.1em}
+.fd-live i{width:6px;height:6px;border-radius:50%;background:#38ca95;box-shadow:0 0 0 4px #38ca9520}
+.fd-insights{display:grid;gap:9px}
+.fd-insight{display:flex;align-items:flex-start;gap:10px;border:1px solid #2b3b51;background:#17263a;border-radius:10px;padding:10px}
+.fd-insight-mark{width:20px;height:20px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800}
+.fd-insight strong{display:block;color:#e7effc;font-size:10px}
+.fd-insight p{margin:4px 0 0;color:#95a8c1;font-size:10px;line-height:1.5}
+.fd-insight-info .fd-insight-mark{background:#1b5579;color:#8bd6fa}
+.fd-insight-good .fd-insight-mark{background:#164d3c;color:#7ce0b2}
+.fd-insight-warning .fd-insight-mark{background:#5a3a23;color:#ffc47d}
+.fd-ask{height:39px;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;border:1px solid #28547c;border-radius:10px;background:#183653;color:#a8d9fa;font-size:11px;font-weight:700}
+.fd-activity{margin-top:0}
+.fd-text-action{display:flex;align-items:center;gap:3px;color:#7ec7f2;font-size:10px;font-weight:700}
+.fd-transaction{min-height:54px;display:flex;align-items:center;gap:11px;border-top:1px solid #26354a}
+.fd-transaction-icon{width:31px;height:31px;border-radius:9px;display:grid;place-items:center;background:#20344b;color:#8dc7ee;font-weight:800}
+.fd-transaction-name{display:grid;gap:3px;flex:1;min-width:0}
+.fd-transaction-name strong{color:#e2ebf9;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fd-transaction-name span{color:#8298b4;font-size:9px}
+.fd-transaction>b{font-size:11px;white-space:nowrap}
+.fd-transaction>b.income{color:#68d2a6}.fd-transaction>b.expense{color:#ff9a8e}
+.fd-footnote{display:flex;align-items:center;justify-content:center;gap:6px;color:#7b91ad;font-size:9px;text-align:center;margin:14px 0 0}
+@media(max-width:1000px){.fd-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.fd-lower-grid{grid-template-columns:1fr}}
+@media(max-width:760px){
+ .finance-dashboard{padding:20px 13px 116px}.fd-heading{align-items:flex-start;flex-direction:column}.fd-add{height:42px}
+ .fd-kpi{padding:13px}.fd-kpi strong{font-size:21px}.fd-chart-panel,.fd-panel{padding:14px}
+ .fd-chart{height:155px;gap:5px;padding-left:0;padding-right:0}.fd-bar{width:35%;max-width:17px}
+ .fd-panel-heading{align-items:flex-start}.fd-legend{gap:8px}.fd-legend span{font-size:9px}
+ .fd-footnote{align-items:flex-start;line-height:1.5}
+}
+@media(max-width:390px){.fd-kpis{gap:8px}.fd-kpi>span{font-size:8px}.fd-kpi strong{font-size:18px}.fd-chart{height:140px}.fd-panel-heading h2{font-size:14px}}
