@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Activity, ArrowDownLeft, ArrowUpRight, BarChart3, CalendarDays, Check, ChevronDown, ChevronRight, CircleDollarSign, Download, FileText, LayoutDashboard, Plus, Search, Settings, ShieldCheck, Target, TrendingDown, TrendingUp, Wallet, X } from "lucide-react";
+import { Activity, ArrowDownLeft, ArrowUpRight, BarChart3, CalendarDays, Check, ChevronRight, CircleDollarSign, Database, Download, FileText, LayoutDashboard, Plus, Search, Settings, ShieldCheck, Target, Wallet, X } from "lucide-react";
 import { buildFinanceSnapshot, buildFinanceInsights, buildMonthlyHistory, formatMoney } from "./financeEngine.js";
 import "./style.css";
 
@@ -31,13 +31,16 @@ export default function App() {
   const selectedKey=selectedDate.getFullYear()+"-"+String(selectedDate.getMonth()+1).padStart(2,"0");
   const monthLabel=new Intl.DateTimeFormat("en-IN",{month:"long",year:"numeric"}).format(selectedDate);
   const monthItems=useMemo(()=>transactions.filter(x=>x.date.slice(0,7)===selectedKey),[transactions,selectedKey]);
-  const snapshot=useMemo(()=>buildFinanceSnapshot(monthItems,new Date(selectedDate.getFullYear(),selectedDate.getMonth(),new Date().getDate())),[monthItems,selectedDate]);
+  const snapshotDate=monthOffset===0?new Date():new Date(selectedDate.getFullYear(),selectedDate.getMonth()+1,0);
+  const snapshot=useMemo(()=>buildFinanceSnapshot(monthItems,snapshotDate),[monthItems,selectedDate,monthOffset]);
   const insights=useMemo(()=>buildFinanceInsights(snapshot),[snapshot]);
   const history=useMemo(()=>buildMonthlyHistory(transactions),[transactions]);
   const maxHistory=Math.max(1,...history.flatMap(x=>[x.income,x.expenses]));
   const filtered=useMemo(()=>transactions.filter(x=>(filter==="All"||x.type===filter.toLowerCase())&&(x.title+" "+x.category).toLowerCase().includes(query.toLowerCase())).sort((a,b)=>b.date.localeCompare(a.date)),[transactions,filter,query]);
   const categories=snapshot.categories;
   const categoryTotal=snapshot.expenses||1;
+  let donutCursor=0;
+  const donutGradient="conic-gradient("+categories.map((item,index)=>{const start=donutCursor;donutCursor+=item.share;return palette[index%palette.length]+" "+start+"% "+donutCursor+"%";}).join(", ")+")";
   const palette=["#16c7b5","#f59e0b","#4389f5","#9b7af5","#e879a8","#7f91aa","#55b88c","#e46f55","#42b8df"];
   function notify(msg){setNotice(msg);window.setTimeout(()=>setNotice(""),2600);}
   function saveTransaction(e){
@@ -81,7 +84,7 @@ export default function App() {
         </div>
         <div className="finance-main-grid">
           <section className="finance-panel cashflow-panel"><div className="finance-panel-head"><div><h2>Income vs expenses</h2><p>Monthly cash-flow trend · last six months</p></div><div className="finance-legend"><span><i className="legend-income"/>Income</span><span><i className="legend-expense"/>Expenses</span></div></div><div className="finance-chart-y"><span>{money(maxHistory)}</span><span>{money(maxHistory*.66)}</span><span>{money(maxHistory*.33)}</span><span>₹0</span></div><div className="finance-bars">{history.map(m=><div className="finance-bar-month" key={m.key}><div className="finance-bar-pair"><i className="finance-income-bar" style={{height:Math.max(m.income?3:0,m.income/maxHistory*100)+"%"}} title={"Income "+money(m.income)}/><i className="finance-expense-bar" style={{height:Math.max(m.expenses?3:0,m.expenses/maxHistory*100)+"%"}} title={"Expenses "+money(m.expenses)}/></div><small>{m.label}</small></div>)}</div></section>
-          <section className="finance-panel category-panel"><div className="finance-panel-head"><div><h2>Expense categories</h2><p>Where your money goes · {monthLabel}</p></div><button className="subtle-action" onClick={()=>setSection("Transactions")}>Details <ChevronRight size={14}/></button></div>{categories.length?<><div className="finance-donut-wrap"><div className="finance-donut" style={{background:"conic-gradient("+categories.map((c,i)=>palette[i%palette.length]+" 0 "+(c.share)+"%").reduce((a,b,i)=>i===0?b:a+", "+b,"")+")"}}><div><b>{money(snapshot.expenses)}</b><small>Total expenses</small></div></div><div className="finance-category-legend">{categories.slice(0,5).map((c,i)=><div key={c.name}><i style={{background:palette[i%palette.length]}}/><span>{c.name}</span><b>{c.share.toFixed(1)}%</b></div>)}</div></div></>:<div className="finance-empty">Add expenses to see your category breakdown.</div>}</section>
+          <section className="finance-panel category-panel"><div className="finance-panel-head"><div><h2>Expense categories</h2><p>Where your money goes · {monthLabel}</p></div><button className="subtle-action" onClick={()=>setSection("Transactions")}>Details <ChevronRight size={14}/></button></div>{categories.length?<><div className="finance-donut-wrap"><div className="finance-donut" style={{background:donutGradient}}><div><b>{money(snapshot.expenses)}</b><small>Total expenses</small></div></div><div className="finance-category-legend">{categories.slice(0,5).map((c,i)=><div key={c.name}><i style={{background:palette[i%palette.length]}}/><span>{c.name}</span><b>{c.share.toFixed(1)}%</b></div>)}</div></div></>:<div className="finance-empty">Add expenses to see your category breakdown.</div>}</section>
         </div>
         <div className="finance-bottom-grid">
           <section className="finance-panel spending-panel"><div className="finance-panel-head"><div><h2>Spending breakdown</h2><p>Share of recorded expenses</p></div></div>{categories.length?categories.slice(0,6).map((c,i)=><div className="spending-row" key={c.name}><div><span>{c.name}</span><b>{money(c.amount)}</b></div><div className="spending-track"><i style={{width:c.share+"%",background:palette[i%palette.length]}}/></div><small>{c.share.toFixed(1)}% of total</small></div>):<div className="finance-empty">Your spending breakdown will appear here.</div>}</section>
