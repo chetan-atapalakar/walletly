@@ -374,7 +374,7 @@ export default function App() {
           </div>
           <div className="header-right">
             <div className="model-wrap">
-              <div className="model-select" aria-label="AI provider not connected">
+              <div className="model-select" aria-label="Local deterministic finance engine">
                 <span className="tiny-coin">W</span><b>Local finance engine</b>
               </div>
             </div>
